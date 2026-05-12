@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CardioPredict — Clasificación de Enfermedades Cardíacas</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #111118;
+    --bg3: #18181f;
+    --card: #1c1c25;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --red: #ff3b5c;
+    --red-glow: rgba(255,59,92,0.25);
+    --red2: #ff6b82;
+    --teal: #00e5c8;
+    --teal-glow: rgba(0,229,200,0.2);
+    --teal2: #5ffce8;
+    --gold: #f5c842;
+    --text: #f0f0f5;
+    --muted: rgba(240,240,245,0.45);
+    --muted2: rgba(240,240,245,0.2);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BG Noise texture */
+  body::before {
+    content:'';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.6;
+  }
+
+  /* Ambient glows */
+  .glow-top {
+    position: fixed;
+    top: -200px; left: 50%;
+    transform: translateX(-50%);
+    width: 800px; height: 500px;
+    background: radial-gradient(ellipse, rgba(255,59,92,0.12) 0%, transparent 70%);
+    pointer-events: none; z-index:0;
+  }
+  .glow-bl {
+    position: fixed;
+    bottom: -150px; left: -150px;
+    width: 500px; height: 500px;
+    background: radial-gradient(ellipse, rgba(0,229,200,0.08) 0%, transparent 70%);
+    pointer-events: none; z-index:0;
+  }
+
+  /* HEADER */
+  header {
+    position: relative; z-index:10;
+    padding: 0 40px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 70px;
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    background: rgba(10,10,15,0.7);
+    position: sticky; top:0;
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 12px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 20px; letter-spacing: -0.5px;
+  }
+  .logo-icon {
+    width:34px; height:34px;
+    background: var(--red);
+    border-radius: 8px;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 0 20px var(--red-glow);
+    font-size: 18px;
+  }
+  .logo span { color: var(--red); }
+
+  .header-badge {
+    display:flex; align-items:center; gap:8px;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 100px;
+    padding: 6px 14px;
+    font-size: 12px; color: var(--muted);
+  }
+  .badge-dot { width:6px; height:6px; border-radius:50%; background: var(--teal); box-shadow: 0 0 8px var(--teal); }
+
+  /* HERO */
+  .hero {
+    position: relative; z-index:5;
+    padding: 80px 40px 60px;
+    max-width: 1100px; margin: 0 auto;
+  }
+  .hero-tag {
+    display: inline-flex; align-items:center; gap:8px;
+    background: rgba(255,59,92,0.1);
+    border: 1px solid rgba(255,59,92,0.3);
+    border-radius: 100px;
+    padding: 5px 14px; font-size:12px;
+    color: var(--red2); font-weight:500;
+    margin-bottom: 24px;
+    animation: fadeUp 0.6s ease both;
+  }
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(36px, 5vw, 64px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -2px;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+  .hero h1 .accent { color: var(--red); }
+  .hero h1 .accent2 { color: var(--teal); }
+  .hero-desc {
+    margin-top: 20px;
+    font-size: 17px; color: var(--muted); max-width: 550px; line-height: 1.7;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+
+  /* STATS ROW */
+  .stats-row {
+    display: flex; gap: 16px; margin-top: 48px; flex-wrap: wrap;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 24px;
+    flex: 1; min-width: 130px;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+  .stat-card:hover { border-color: var(--border2); transform: translateY(-3px); }
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px; font-weight: 800;
+    background: linear-gradient(135deg, var(--text), var(--red2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .stat-value.teal {
+    background: linear-gradient(135deg, var(--text), var(--teal));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* MAIN LAYOUT */
+  .main {
+    position: relative; z-index:5;
+    max-width: 1100px; margin: 0 auto;
+    padding: 0 40px 80px;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex; gap: 4px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 5px;
+    width: fit-content;
+    margin-bottom: 40px;
+  }
+  .tab-btn {
+    padding: 10px 24px;
+    border: none; cursor: pointer;
+    background: transparent;
+    color: var(--muted);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500;
+    transition: all 0.25s;
+    display: flex; align-items:center; gap:8px;
+  }
+  .tab-btn.active {
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 2px 12px rgba(0,0,0,0.4);
+  }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+
+  /* MODEL SELECTOR */
+  .model-selector {
+    display: flex; gap: 12px; margin-bottom: 32px; flex-wrap: wrap;
+  }
+  .model-btn {
+    flex:1; min-width: 200px;
+    padding: 16px 20px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.25s;
+    text-align: left;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .model-btn .mb-name { font-weight: 600; font-size: 15px; color: var(--text); display:block; }
+  .model-btn .mb-acc { font-size: 12px; margin-top: 4px; }
+  .model-btn.active { border-color: var(--red); background: rgba(255,59,92,0.08); }
+  .model-btn.active .mb-acc { color: var(--red2); }
+  .model-btn:hover:not(.active) { border-color: var(--border2); }
+
+  /* FORM GRID */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .field-group { display: flex; flex-direction: column; gap: 8px; }
+  .field-group label {
+    font-size: 11px; font-weight: 600;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px;
+  }
+  .field-group input, .field-group select {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .field-group input:focus, .field-group select:focus {
+    outline: none;
+    border-color: var(--red);
+    box-shadow: 0 0 0 3px rgba(255,59,92,0.15);
+  }
+  .field-group select { cursor: pointer; }
+
+  /* BUTTONS */
+  .btn-primary {
+    background: var(--red);
+    color: white;
+    border: none; cursor: pointer;
+    padding: 14px 32px;
+    border-radius: 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px; font-weight: 700;
+    letter-spacing: 0.3px;
+    transition: all 0.25s;
+    display: inline-flex; align-items:center; gap:8px;
+    box-shadow: 0 4px 20px var(--red-glow);
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(255,59,92,0.4);
+  }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-secondary {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border2); cursor: pointer;
+    padding: 13px 24px;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500;
+    transition: all 0.25s;
+    display: inline-flex; align-items:center; gap:8px;
+  }
+  .btn-secondary:hover { border-color: var(--teal); color: var(--teal); }
+
+  /* RESULT CARD */
+  .result-card {
+    margin-top: 28px;
+    border-radius: 20px;
+    padding: 28px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    display: none;
+    animation: fadeScale 0.4s ease both;
+  }
+  .result-card.show { display: block; }
+  .result-card.positive { border-color: rgba(255,59,92,0.4); background: rgba(255,59,92,0.06); }
+  .result-card.negative { border-color: rgba(0,229,200,0.4); background: rgba(0,229,200,0.06); }
+
+  .result-header {
+    display: flex; align-items:center; gap:16px; margin-bottom: 20px;
+  }
+  .result-icon {
+    width: 56px; height: 56px; border-radius: 16px;
+    display:flex; align-items:center; justify-content:center;
+    font-size: 28px;
+  }
+  .result-icon.pos { background: rgba(255,59,92,0.15); }
+  .result-icon.neg { background: rgba(0,229,200,0.15); }
+  .result-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px; font-weight: 800;
+  }
+  .result-label.pos { color: var(--red2); }
+  .result-label.neg { color: var(--teal2); }
+  .result-model-tag {
+    margin-left:auto;
+    font-size:12px; color: var(--muted);
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 4px 12px;
+  }
+
+  .proba-bars { display:flex; flex-direction:column; gap:10px; }
+  .proba-row { display:flex; align-items:center; gap:12px; }
+  .proba-name { font-size:13px; color:var(--muted); min-width:120px; }
+  .proba-track {
+    flex:1; height:8px; border-radius:100px;
+    background: var(--bg3); overflow:hidden;
+  }
+  .proba-fill { height:100%; border-radius:100px; transition: width 1s cubic-bezier(0.4,0,0.2,1); }
+  .proba-fill.neg-fill { background: linear-gradient(90deg, var(--teal), var(--teal2)); }
+  .proba-fill.pos-fill { background: linear-gradient(90deg, var(--red), var(--red2)); }
+  .proba-pct { font-size:13px; font-weight:600; min-width:45px; text-align:right; }
+
+  /* BATCH SECTION */
+  .batch-area {
+    background: var(--bg3);
+    border: 1px dashed var(--border2);
+    border-radius: 16px;
+    padding: 32px;
+    text-align:center;
+    cursor: pointer;
+    transition: all 0.25s;
+    margin-bottom: 20px;
+  }
+  .batch-area:hover { border-color: var(--red); background: rgba(255,59,92,0.04); }
+  .batch-area.has-file { border-style: solid; border-color: var(--teal); background: rgba(0,229,200,0.04); }
+  .batch-icon { font-size: 36px; margin-bottom: 12px; }
+  .batch-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; }
+  .batch-sub { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  #batch-file-input { display:none; }
+
+  .batch-hint {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    font-size: 13px; color: var(--muted);
+    line-height: 1.7;
+  }
+  .batch-hint code {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-size: 12px; color: var(--teal);
+    font-family: 'Courier New', monospace;
+  }
+
+  /* METRICS GRID */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .metric-tile {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    text-align: center;
+  }
+  .metric-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px; font-weight: 800;
+    color: var(--teal);
+  }
+  .metric-name { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* CONFUSION MATRIX */
+  .cm-wrapper {
+    display: flex; gap: 32px; align-items: flex-start; flex-wrap: wrap;
+    margin-top: 28px;
+  }
+  .cm-block { flex: 0 0 auto; }
+  .cm-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px; font-weight: 700;
+    color: var(--muted); margin-bottom: 12px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .cm-table { border-collapse: collapse; }
+  .cm-table td, .cm-table th {
+    padding: 12px 16px;
+    text-align:center;
+    font-size: 14px;
+    border: 1px solid var(--border);
+  }
+  .cm-table th { background: var(--bg3); color: var(--muted); font-size: 12px; font-weight: 600; }
+  .cm-tp { background: rgba(0,229,200,0.15); color: var(--teal2); font-weight: 700; font-size: 18px; }
+  .cm-tn { background: rgba(0,229,200,0.15); color: var(--teal2); font-weight: 700; font-size: 18px; }
+  .cm-fp { background: rgba(255,59,92,0.15); color: var(--red2); font-weight: 700; font-size: 18px; }
+  .cm-fn { background: rgba(255,59,92,0.15); color: var(--red2); font-weight: 700; font-size: 18px; }
+
+  /* DETAIL TABLE */
+  .detail-table-wrap { overflow-x: auto; margin-top: 20px; }
+  .detail-table { width:100%; border-collapse: collapse; font-size: 13px; }
+  .detail-table th {
+    background: var(--bg3);
+    padding: 10px 14px;
+    text-align:left;
+    color: var(--muted);
+    font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border);
+  }
+  .detail-table td { padding: 9px 14px; border-bottom: 1px solid var(--border); }
+  .detail-table tr:hover td { background: rgba(255,255,255,0.03); }
+  .pill {
+    display: inline-block; padding: 3px 10px; border-radius: 100px;
+    font-size: 11px; font-weight: 600;
+  }
+  .pill-pos { background: rgba(255,59,92,0.15); color: var(--red2); }
+  .pill-neg { background: rgba(0,229,200,0.15); color: var(--teal2); }
+
+  /* TRAINED MODELS INFO */
+  .model-info-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 40px;
+  }
+  .model-info-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 24px;
+  }
+  .model-info-card h3 {
+    font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700;
+    margin-bottom: 16px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .model-tag {
+    font-size: 10px; font-weight: 700;
+    padding: 3px 8px; border-radius: 100px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .tag-lr { background: rgba(245,200,66,0.15); color: var(--gold); }
+  .tag-nn { background: rgba(0,229,200,0.15); color: var(--teal); }
+
+  .info-row {
+    display:flex; justify-content: space-between; align-items:center;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .info-row:last-child { border:none; }
+  .info-row .ik { color: var(--muted); }
+  .info-row .iv { font-weight: 600; }
+  .info-row .iv.green { color: var(--teal); }
+  .info-row .iv.gold { color: var(--gold); }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px; font-weight: 700;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 16px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .section-title::after {
+    content:''; flex:1; height:1px; background: var(--border);
+  }
+
+  /* TOAST */
+  #toast {
+    position: fixed; bottom: 30px; right: 30px;
+    background: var(--card);
+    border: 1px solid var(--border2);
+    border-radius: 14px;
+    padding: 14px 20px;
+    font-size: 14px;
+    z-index: 999;
+    transform: translateY(80px);
+    opacity:0;
+    transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+    max-width: 300px;
+  }
+  #toast.show { transform: translateY(0); opacity:1; }
+
+  /* SPINNER */
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: inline-block;
+  }
+
+  /* SECTION DIVIDER */
+  .section-divider {
+    border: none; border-top: 1px solid var(--border);
+    margin: 40px 0;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity:0; transform: translateY(20px); }
+    to { opacity:1; transform: translateY(0); }
+  }
+  @keyframes fadeScale {
+    from { opacity:0; transform: scale(0.97); }
+    to { opacity:1; transform: scale(1); }
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse {
+    0%,100% { opacity:1; }
+    50% { opacity:0.5; }
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    header { padding: 0 20px; }
+    .hero, .main { padding-left: 20px; padding-right: 20px; }
+    .model-info-grid { grid-template-columns: 1fr; }
+    .cm-wrapper { flex-direction: column; }
+  }
+
+  /* HIDDEN */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; animation: fadeUp 0.3s ease both; }
+
+  /* Loading overlay */
+  .loading-overlay {
+    display:none; position:absolute; inset:0;
+    background: rgba(10,10,15,0.7);
+    border-radius: 20px;
+    align-items:center; justify-content:center;
+    z-index:10; backdrop-filter: blur(4px);
+    font-size: 14px; color: var(--muted);
+    gap: 12px;
+  }
+  .loading-overlay.show { display:flex; }
+</style>
+</head>
+<body>
+
+<div class="glow-top"></div>
+<div class="glow-bl"></div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🫀</div>
+    Cardio<span>Predict</span>
+  </div>
+  <div class="header-badge">
+    <div class="badge-dot"></div>
+    Modelos entrenados — Dataset UCI Heart Disease (303 registros)
+  </div>
+</header>
+
+<section class="hero">
+  <h1>Predicción de <span class="accent">Enfermedades</span><br>Cardíacas con <span class="accent2">IA</span></h1>
+  <p class="hero-desc">Dos modelos de clasificación — Regresión Logística y Red Neuronal — entrenados sobre el dataset UCI Heart Disease para predecir riesgo cardíaco.</p>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-value">303</div>
+      <div class="stat-label">Registros UCI</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">13</div>
+      <div class="stat-label">Variables de entrada</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ "%.1f"|format(metrics.logistic.accuracy * 100) }}%</div>
+      <div class="stat-label">Precisión Reg. Logística</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value teal">{{ "%.1f"|format(metrics.neural.accuracy * 100) }}%</div>
+      <div class="stat-label">Precisión Red Neuronal</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">2</div>
+      <div class="stat-label">Clases de salida</div>
+    </div>
+  </div>
+</section>
+
+<main class="main">
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('individual')">
+      🔍 Predicción Individual
+    </button>
+    <button class="tab-btn" onclick="switchTab('batch')">
+      📦 Predicción por Lotes
+    </button>
+    <button class="tab-btn" onclick="switchTab('models')">
+      🧠 Modelos Entrenados
+    </button>
+  </div>
+
+  <!-- ======================== INDIVIDUAL TAB ======================== -->
+  <div id="tab-individual" class="tab-content active">
+    <div class="section-title">Seleccionar modelo</div>
+    <div class="model-selector">
+      <button class="model-btn active" id="ind-btn-logistic" onclick="selectModel('individual','logistic')">
+        <span class="mb-name">📊 Regresión Logística</span>
+        <span class="mb-acc">Accuracy: {{ "%.1f"|format(metrics.logistic.accuracy * 100) }}% · Modelo lineal interpretable</span>
+      </button>
+      <button class="model-btn" id="ind-btn-neural" onclick="selectModel('individual','neural')">
+        <span class="mb-name">🧠 Red Neuronal (MLP)</span>
+        <span class="mb-acc">Accuracy: {{ "%.1f"|format(metrics.neural.accuracy * 100) }}% · Capas: 64→32→salida</span>
+      </button>
+    </div>
+
+    <div class="section-title">Ingresar datos del paciente</div>
+    <div class="form-grid" id="individual-form">
+      <div class="field-group">
+        <label>Edad (años)</label>
+        <input type="number" id="f_age" min="20" max="90" placeholder="ej. 55" value="55">
+      </div>
+      <div class="field-group">
+        <label>Sexo</label>
+        <select id="f_sex">
+          <option value="1">Masculino</option>
+          <option value="0">Femenino</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>Tipo de Dolor Torácico (cp)</label>
+        <select id="f_cp">
+          <option value="0">0 — Angina típica</option>
+          <option value="1">1 — Angina atípica</option>
+          <option value="2">2 — Sin angina</option>
+          <option value="3">3 — Asintomático</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>Presión Arterial Reposo (mmHg)</label>
+        <input type="number" id="f_trestbps" min="80" max="220" placeholder="ej. 130" value="130">
+      </div>
+      <div class="field-group">
+        <label>Colesterol Sérico (mg/dl)</label>
+        <input type="number" id="f_chol" min="100" max="600" placeholder="ej. 245" value="245">
+      </div>
+      <div class="field-group">
+        <label>Glucosa Ayuno &gt;120 mg/dl (fbs)</label>
+        <select id="f_fbs">
+          <option value="0">No</option>
+          <option value="1">Sí</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>Resultados ECG Reposo (restecg)</label>
+        <select id="f_restecg">
+          <option value="0">0 — Normal</option>
+          <option value="1">1 — Anormalidad onda ST-T</option>
+          <option value="2">2 — Hipertrofia ventricular</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>Frec. Cardíaca Máxima (thalach)</label>
+        <input type="number" id="f_thalach" min="60" max="210" placeholder="ej. 150" value="150">
+      </div>
+      <div class="field-group">
+        <label>Angina por Ejercicio (exang)</label>
+        <select id="f_exang">
+          <option value="0">No</option>
+          <option value="1">Sí</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>Depresión ST (oldpeak)</label>
+        <input type="number" id="f_oldpeak" min="0" max="7" step="0.1" placeholder="ej. 1.5" value="1.5">
+      </div>
+      <div class="field-group">
+        <label>Pendiente ST (slope)</label>
+        <select id="f_slope">
+          <option value="0">0 — Ascendente</option>
+          <option value="1">1 — Plana</option>
+          <option value="2">2 — Descendente</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>Vasos Coloreados (ca)</label>
+        <select id="f_ca">
+          <option value="0">0</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>Talasemia (thal)</label>
+        <select id="f_thal">
+          <option value="1">1 — Normal</option>
+          <option value="2">2 — Defecto Fijo</option>
+          <option value="3">3 — Defecto Reversible</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+      <button class="btn-primary" onclick="predictIndividual()" id="btn-predict-ind">
+        <span>🔍 Predecir</span>
+      </button>
+      <button class="btn-secondary" onclick="fillExample(1)">Ejemplo: Con Riesgo</button>
+      <button class="btn-secondary" onclick="fillExample(0)">Ejemplo: Sin Riesgo</button>
+    </div>
+
+    <div class="result-card" id="result-individual">
+      <div class="result-header">
+        <div class="result-icon" id="ri-icon"></div>
+        <div>
+          <div class="result-label" id="ri-label">—</div>
+          <div style="font-size:13px; color:var(--muted); margin-top:4px;" id="ri-sub">—</div>
+        </div>
+        <div class="result-model-tag" id="ri-model">—</div>
+      </div>
+      <div class="proba-bars" id="ri-proba"></div>
+    </div>
+  </div>
+
+  <!-- ======================== BATCH TAB ======================== -->
+  <div id="tab-batch" class="tab-content">
+    <div class="section-title">Seleccionar modelo</div>
+    <div class="model-selector">
+      <button class="model-btn active" id="bat-btn-logistic" onclick="selectModel('batch','logistic')">
+        <span class="mb-name">📊 Regresión Logística</span>
+        <span class="mb-acc">Accuracy: {{ "%.1f"|format(metrics.logistic.accuracy * 100) }}%</span>
+      </button>
+      <button class="model-btn" id="bat-btn-neural" onclick="selectModel('batch','neural')">
+        <span class="mb-name">🧠 Red Neuronal (MLP)</span>
+        <span class="mb-acc">Accuracy: {{ "%.1f"|format(metrics.neural.accuracy * 100) }}%</span>
+      </button>
+    </div>
+
+    <div class="batch-hint">
+      📋 El archivo CSV debe tener las columnas en orden:<br>
+      <code>age</code>, <code>sex</code>, <code>cp</code>, <code>trestbps</code>, <code>chol</code>, <code>fbs</code>, <code>restecg</code>, <code>thalach</code>, <code>exang</code>, <code>oldpeak</code>, <code>slope</code>, <code>ca</code>, <code>thal</code><br>
+      Opcionalmente puede incluir una columna <code>target</code> al final para calcular métricas de rendimiento.
+    </div>
+
+    <div class="batch-area" id="drop-zone" onclick="document.getElementById('batch-file-input').click()"
+         ondragover="event.preventDefault(); this.classList.add('has-file')"
+         ondragleave="this.classList.remove('has-file')"
+         ondrop="handleDrop(event)">
+      <div class="batch-icon" id="drop-icon">📂</div>
+      <div class="batch-title" id="drop-title">Arrastra tu CSV aquí o haz clic para seleccionar</div>
+      <div class="batch-sub" id="drop-sub">Formatos soportados: .csv</div>
+    </div>
+    <input type="file" id="batch-file-input" accept=".csv" onchange="handleFileSelect(event)">
+
+    <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:28px;">
+      <button class="btn-primary" onclick="predictBatch()" id="btn-predict-batch">
+        <span>⚡ Predecir Lote</span>
+      </button>
+      <button class="btn-secondary" onclick="downloadSample()">⬇ Descargar CSV de Muestra</button>
+    </div>
+
+    <div id="batch-results" style="display:none; animation: fadeUp 0.4s ease both;">
+      <div class="section-title">Métricas de Desempeño</div>
+      <div class="metrics-grid" id="batch-metrics-grid"></div>
+
+      <div class="cm-wrapper">
+        <div class="cm-block">
+          <div class="cm-title">Matriz de Confusión</div>
+          <table class="cm-table" id="batch-cm-table"></table>
+        </div>
+        <div style="flex:1;">
+          <div class="cm-title">Interpretación</div>
+          <div id="cm-interpretation" style="font-size:14px; color:var(--muted); line-height:1.8;"></div>
+        </div>
+      </div>
+
+      <hr class="section-divider">
+      <div class="section-title">Resultados por fila</div>
+      <div class="detail-table-wrap">
+        <table class="detail-table" id="batch-detail-table">
+          <thead><tr id="batch-detail-head"></tr></thead>
+          <tbody id="batch-detail-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== MODELS TAB ======================== -->
+  <div id="tab-models" class="tab-content">
+    <div class="section-title">Comparación de rendimiento en test set</div>
+    <div class="metrics-grid">
+      <div class="metric-tile">
+        <div class="metric-val" style="color:var(--gold)">{{ "%.1f"|format(metrics.logistic.accuracy * 100) }}%</div>
+        <div class="metric-name">Accuracy — LR</div>
+      </div>
+      <div class="metric-tile">
+        <div class="metric-val">{{ "%.1f"|format(metrics.neural.accuracy * 100) }}%</div>
+        <div class="metric-name">Accuracy — NN</div>
+      </div>
+      <div class="metric-tile">
+        <div class="metric-val" style="color:var(--gold)">{{ "%.1f"|format(metrics.logistic.f1_1 * 100) }}%</div>
+        <div class="metric-name">F1 Clase 1 — LR</div>
+      </div>
+      <div class="metric-tile">
+        <div class="metric-val">{{ "%.1f"|format(metrics.neural.f1_1 * 100) }}%</div>
+        <div class="metric-name">F1 Clase 1 — NN</div>
+      </div>
+    </div>
+
+    <div class="section-title">Matrices de confusión — Test Set</div>
+    <div class="cm-wrapper">
+      <div class="cm-block">
+        <div class="cm-title">📊 Regresión Logística</div>
+        <table class="cm-table">
+          <tr>
+            <th></th><th>Pred: Sin Enf.</th><th>Pred: Con Enf.</th>
+          </tr>
+          <tr>
+            <th>Real: Sin Enf.</th>
+            <td class="cm-tn">{{ metrics.logistic.confusion_matrix[0][0] }}</td>
+            <td class="cm-fp">{{ metrics.logistic.confusion_matrix[0][1] }}</td>
+          </tr>
+          <tr>
+            <th>Real: Con Enf.</th>
+            <td class="cm-fn">{{ metrics.logistic.confusion_matrix[1][0] }}</td>
+            <td class="cm-tp">{{ metrics.logistic.confusion_matrix[1][1] }}</td>
+          </tr>
+        </table>
+      </div>
+      <div class="cm-block">
+        <div class="cm-title">🧠 Red Neuronal (MLP)</div>
+        <table class="cm-table">
+          <tr>
+            <th></th><th>Pred: Sin Enf.</th><th>Pred: Con Enf.</th>
+          </tr>
+          <tr>
+            <th>Real: Sin Enf.</th>
+            <td class="cm-tn">{{ metrics.neural.confusion_matrix[0][0] }}</td>
+            <td class="cm-fp">{{ metrics.neural.confusion_matrix[0][1] }}</td>
+          </tr>
+          <tr>
+            <th>Real: Con Enf.</th>
+            <td class="cm-fn">{{ metrics.neural.confusion_matrix[1][0] }}</td>
+            <td class="cm-tp">{{ metrics.neural.confusion_matrix[1][1] }}</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="model-info-grid">
+      <div class="model-info-card">
+        <h3>📊 Regresión Logística <span class="model-tag tag-lr">LR</span></h3>
+        <div class="info-row"><span class="ik">Librería</span><span class="iv">scikit-learn</span></div>
+        <div class="info-row"><span class="ik">Solver</span><span class="iv">lbfgs</span></div>
+        <div class="info-row"><span class="ik">Max iteraciones</span><span class="iv">1000</span></div>
+        <div class="info-row"><span class="ik">Regularización</span><span class="iv">L2 (C=1.0)</span></div>
+        <div class="info-row"><span class="ik">Normalización</span><span class="iv green">StandardScaler ✓</span></div>
+        <div class="info-row"><span class="ik">Accuracy Test</span><span class="iv gold">{{ "%.2f"|format(metrics.logistic.accuracy * 100) }}%</span></div>
+        <div class="info-row"><span class="ik">Precision (clase 1)</span><span class="iv gold">{{ "%.2f"|format(metrics.logistic.precision_1 * 100) }}%</span></div>
+        <div class="info-row"><span class="ik">Recall (clase 1)</span><span class="iv gold">{{ "%.2f"|format(metrics.logistic.recall_1 * 100) }}%</span></div>
+        <div class="info-row"><span class="ik">F1-Score (clase 1)</span><span class="iv gold">{{ "%.2f"|format(metrics.logistic.f1_1 * 100) }}%</span></div>
+      </div>
+      <div class="model-info-card">
+        <h3>🧠 Red Neuronal MLP <span class="model-tag tag-nn">NN</span></h3>
+        <div class="info-row"><span class="ik">Arquitectura</span><span class="iv">13→64→32→2</span></div>
+        <div class="info-row"><span class="ik">Activación</span><span class="iv">ReLU</span></div>
+        <div class="info-row"><span class="ik">Optimizador</span><span class="iv">Adam</span></div>
+        <div class="info-row"><span class="ik">Max iteraciones</span><span class="iv">500</span></div>
+        <div class="info-row"><span class="ik">Early Stopping</span><span class="iv green">Activado ✓</span></div>
+        <div class="info-row"><span class="ik">Normalización</span><span class="iv green">StandardScaler ✓</span></div>
+        <div class="info-row"><span class="ik">Accuracy Test</span><span class="iv" style="color:var(--teal)">{{ "%.2f"|format(metrics.neural.accuracy * 100) }}%</span></div>
+        <div class="info-row"><span class="ik">Precision (clase 1)</span><span class="iv" style="color:var(--teal)">{{ "%.2f"|format(metrics.neural.precision_1 * 100) }}%</span></div>
+        <div class="info-row"><span class="ik">Recall (clase 1)</span><span class="iv" style="color:var(--teal)">{{ "%.2f"|format(metrics.neural.recall_1 * 100) }}%</span></div>
+        <div class="info-row"><span class="ik">F1-Score (clase 1)</span><span class="iv" style="color:var(--teal)">{{ "%.2f"|format(metrics.neural.f1_1 * 100) }}%</span></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<div id="toast"></div>
+
+<script>
+// ===========================
+// STATE
+// ===========================
+let selectedModel = { individual: 'logistic', batch: 'logistic' };
+let batchData = null;
+let featureNames = {{ metrics.feature_names | tojson }};
+
+// ===========================
+// TABS
+// ===========================
+function switchTab(name) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// ===========================
+// MODEL SELECT
+// ===========================
+function selectModel(tab, model) {
+  selectedModel[tab] = model;
+  ['logistic','neural'].forEach(m => {
+    const btn = document.getElementById(tab.slice(0,3) + '-btn-' + m);
+    if (btn) btn.classList.toggle('active', m === model);
+  });
+}
+
+// ===========================
+// INDIVIDUAL PREDICT
+// ===========================
+async function predictIndividual() {
+  const btn = document.getElementById('btn-predict-ind');
+  btn.innerHTML = '<span class="spinner"></span> Prediciendo...';
+  btn.disabled = true;
+
+  const fields = ['age','sex','cp','trestbps','chol','fbs','restecg','thalach','exang','oldpeak','slope','ca','thal'];
+  const payload = { model: selectedModel.individual };
+  fields.forEach(f => {
+    const el = document.getElementById('f_' + f);
+    payload[f] = parseFloat(el.value) || 0;
+  });
+
+  try {
+    const res = await fetch('/predict_individual', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    showIndividualResult(data);
+  } catch(e) {
+    showToast('❌ Error al conectar con el servidor', true);
+  }
+
+  btn.innerHTML = '<span>🔍 Predecir</span>';
+  btn.disabled = false;
+}
+
+function showIndividualResult(data) {
+  const card = document.getElementById('result-individual');
+  const icon = document.getElementById('ri-icon');
+  const label = document.getElementById('ri-label');
+  const sub = document.getElementById('ri-sub');
+  const modelTag = document.getElementById('ri-model');
+  const probaDiv = document.getElementById('ri-proba');
+
+  const isPos = data.prediction === 1;
+  card.className = 'result-card show ' + (isPos ? 'positive' : 'negative');
+  icon.className = 'result-icon ' + (isPos ? 'pos' : 'neg');
+  icon.textContent = isPos ? '⚠️' : '✅';
+  label.className = 'result-label ' + (isPos ? 'pos' : 'neg');
+  label.textContent = data.label;
+  sub.textContent = isPos
+    ? 'El modelo detectó indicadores de riesgo cardíaco'
+    : 'El modelo no detectó señales de enfermedad cardíaca';
+  modelTag.textContent = data.model;
+
+  const classes = ['Sin Enfermedad', 'Con Enfermedad'];
+  const fills = ['neg-fill', 'pos-fill'];
+  probaDiv.innerHTML = data.probability.map((p, i) => `
+    <div class="proba-row">
+      <div class="proba-name">${classes[i]}</div>
+      <div class="proba-track">
+        <div class="proba-fill ${fills[i]}" style="width:0%" id="pf-${i}"></div>
+      </div>
+      <div class="proba-pct">${(p*100).toFixed(1)}%</div>
+    </div>
+  `).join('');
+
+  setTimeout(() => {
+    data.probability.forEach((p, i) => {
+      document.getElementById('pf-' + i).style.width = (p*100) + '%';
+    });
+  }, 50);
+}
+
+// ===========================
+// FILL EXAMPLES
+// ===========================
+function fillExample(type) {
+  if (type === 1) {
+    // High-risk profile
+    setFields({ age:67, sex:1, cp:0, trestbps:160, chol:286, fbs:0, restecg:2, thalach:108, exang:1, oldpeak:1.5, slope:1, ca:3, thal:2 });
+  } else {
+    // Low-risk profile
+    setFields({ age:45, sex:0, cp:2, trestbps:115, chol:198, fbs:0, restecg:0, thalach:172, exang:0, oldpeak:0, slope:2, ca:0, thal:2 });
+  }
+}
+function setFields(vals) {
+  Object.entries(vals).forEach(([k, v]) => {
+    const el = document.getElementById('f_' + k);
+    if (el) el.value = v;
+  });
+}
+
+// ===========================
+// BATCH
+// ===========================
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('has-file');
+  const file = e.dataTransfer.files[0];
+  if (file) processFile(file);
+}
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) processFile(file);
+}
+function processFile(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const text = e.target.result;
+    const lines = text.trim().split('\n');
+    const headers = lines[0].split(',').map(h => h.trim());
+    const rows = [];
+    const trueLabels = [];
+    let hasTarget = headers.includes('target');
+
+    for (let i = 1; i < lines.length; i++) {
+      const vals = lines[i].split(',').map(v => parseFloat(v.trim()));
+      if (vals.length < featureNames.length) continue;
+      const row = featureNames.map((fn, idx) => {
+        const hIdx = headers.indexOf(fn);
+        return hIdx >= 0 ? vals[hIdx] : vals[idx];
+      });
+      rows.push(row);
+      if (hasTarget) {
+        const tIdx = headers.indexOf('target');
+        trueLabels.push(parseInt(vals[tIdx]));
+      }
+    }
+
+    batchData = { rows, trueLabels: hasTarget ? trueLabels : null };
+    const dz = document.getElementById('drop-zone');
+    dz.classList.add('has-file');
+    document.getElementById('drop-icon').textContent = '✅';
+    document.getElementById('drop-title').textContent = `${file.name} — ${rows.length} registros cargados`;
+    document.getElementById('drop-sub').textContent = hasTarget ? 'Columna target encontrada — se calcularán métricas' : 'Sin columna target — solo predicciones';
+    showToast(`✅ ${rows.length} registros cargados`);
+  };
+  reader.readAsText(file);
+}
+
+async function predictBatch() {
+  if (!batchData || !batchData.rows.length) {
+    showToast('⚠️ Primero carga un archivo CSV', true);
+    return;
+  }
+  const btn = document.getElementById('btn-predict-batch');
+  btn.innerHTML = '<span class="spinner"></span> Prediciendo...';
+  btn.disabled = true;
+
+  try {
+    const res = await fetch('/predict_batch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: selectedModel.batch,
+        rows: batchData.rows,
+        true_labels: batchData.trueLabels
+      })
+    });
+    const data = await res.json();
+    showBatchResults(data);
+  } catch(e) {
+    showToast('❌ Error al conectar con el servidor', true);
+  }
+
+  btn.innerHTML = '<span>⚡ Predecir Lote</span>';
+  btn.disabled = false;
+}
+
+function showBatchResults(data) {
+  const wrap = document.getElementById('batch-results');
+  wrap.style.display = 'block';
+
+  if (data.metrics) {
+    const m = data.metrics;
+    document.getElementById('batch-metrics-grid').innerHTML = `
+      <div class="metric-tile"><div class="metric-val">${(m.accuracy*100).toFixed(1)}%</div><div class="metric-name">Accuracy</div></div>
+      <div class="metric-tile"><div class="metric-val">${(m.precision*100).toFixed(1)}%</div><div class="metric-name">Precision</div></div>
+      <div class="metric-tile"><div class="metric-val">${(m.recall*100).toFixed(1)}%</div><div class="metric-name">Recall</div></div>
+      <div class="metric-tile"><div class="metric-val">${(m.f1*100).toFixed(1)}%</div><div class="metric-name">F1-Score</div></div>
+    `;
+    renderCM(data.metrics.confusion_matrix);
+  } else {
+    document.getElementById('batch-metrics-grid').innerHTML = '<div style="color:var(--muted); font-size:13px; padding:8px 0;">Sin columna <code>target</code> — no se pueden calcular métricas.</div>';
+    document.getElementById('batch-cm-table').innerHTML = '';
+    document.getElementById('cm-interpretation').innerHTML = '';
+  }
+
+  renderDetailTable(data.predictions, data.labels);
+  wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderCM(cm) {
+  const t = document.getElementById('batch-cm-table');
+  const [[tn, fp],[fn, tp]] = cm;
+  t.innerHTML = `
+    <tr><th></th><th>Pred: Sin Enf.</th><th>Pred: Con Enf.</th></tr>
+    <tr><th>Real: Sin Enf.</th><td class="cm-tn">${tn}</td><td class="cm-fp">${fp}</td></tr>
+    <tr><th>Real: Con Enf.</th><td class="cm-fn">${fn}</td><td class="cm-tp">${tp}</td></tr>
+  `;
+  document.getElementById('cm-interpretation').innerHTML = `
+    <b style="color:var(--teal)">Verdaderos Negativos (TN): ${tn}</b> — Correctamente sin enfermedad<br>
+    <b style="color:var(--teal)">Verdaderos Positivos (TP): ${tp}</b> — Correctamente con enfermedad<br>
+    <b style="color:var(--red2)">Falsos Positivos (FP): ${fp}</b> — Sin enfermedad clasificados como enfermos<br>
+    <b style="color:var(--red2)">Falsos Negativos (FN): ${fn}</b> — Con enfermedad no detectados
+  `;
+}
+
+function renderDetailTable(preds, labels) {
+  const head = document.getElementById('batch-detail-head');
+  const body = document.getElementById('batch-detail-body');
+  head.innerHTML = '<th>#</th>' + featureNames.map(f => `<th>${f}</th>`).join('') + '<th>Predicción</th>';
+  body.innerHTML = preds.slice(0,100).map((p, i) => {
+    const row = batchData.rows[i];
+    const isPos = p === 1;
+    return `<tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      ${row.map(v => `<td>${v}</td>`).join('')}
+      <td><span class="pill ${isPos ? 'pill-pos' : 'pill-neg'}">${labels[i]}</span></td>
+    </tr>`;
+  }).join('') + (preds.length > 100 ? `<tr><td colspan="${featureNames.length+2}" style="color:var(--muted); text-align:center; padding:16px;">... y ${preds.length-100} filas más</td></tr>` : '');
+}
+
+function downloadSample() {
+  const header = featureNames.join(',') + ',target';
+  const rows = [
+    '67,1,0,160,286,0,2,108,1,1.5,1,3,2,1',
+    '45,0,2,115,198,0,0,172,0,0,2,0,2,0',
+    '52,1,1,120,240,0,0,155,0,0.8,2,0,2,0',
+    '63,1,0,145,233,1,0,150,0,2.3,0,0,1,1',
+    '41,0,1,130,204,0,2,172,0,1.4,2,0,2,0',
+  ];
+  const csv = header + '\n' + rows.join('\n');
+  const blob = new Blob([csv], { type:'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'muestra_heart.csv';
+  a.click();
+}
+
+// ===========================
+// TOAST
+// ===========================
+function showToast(msg, isError=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.borderColor = isError ? 'rgba(255,59,92,0.4)' : 'rgba(0,229,200,0.3)';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
